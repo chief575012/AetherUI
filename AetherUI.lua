@@ -1163,7 +1163,7 @@ function Aether:CreateWindow(cfg)
 	local function RefreshLocalDevBadge()
 		local isDev, devRole = Aether:IsDeveloper(LocalPlayer)
 		if isDev then
-			local badgeStr = "✦ " .. string.upper(devRole or "DEV")
+			local badgeStr = "⭐ " .. string.upper(devRole or "DEV")
 			RoleText.Text = badgeStr
 			RoleBadge.Size = UDim2.fromOffset(math.clamp(#badgeStr * 6 + 12, 64, 120), 17)
 		end
@@ -1292,7 +1292,7 @@ function Aether:CreateWindow(cfg)
 		Position = UDim2.new(1, -16, 0.5, 0),
 		Size = UDim2.fromOffset(30, 30),
 		Font = Enum.Font.GothamBold,
-		Text = "✕",
+		Text = "❌",
 		TextColor3 = t.SubText,
 		TextSize = 12,
 		AutoButtonColor = false,
