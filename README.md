@@ -1,7 +1,7 @@
 
 <div align="center">
 
-# ✦ AetherUI — Kinetic Luxe Edition (v5.4)
+# ✦ AetherUI — A BRAND NEW UI! (v5.4)
 **A Glassmorphic, 60fps Kinetic-Animated Luau UI Library for Roblox**
 
 [![Luau](https://img.shields.io/badge/Language-Luau-00A2FF?style=for-the-badge&logo=roblox&logoColor=white)](#)
@@ -38,7 +38,7 @@
 
 ### Load via `loadstring` (Executors)
 ```lua
-local main = loadstring(game:HttpGet("https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/AetherUI.lua"))()
+local main = loadstring(game:HttpGet("https://raw.githubusercontent.com/chief575012/AetherUI/main/AetherUI.lua"))()
 ```
 
 ### Load via `ModuleScript` (Roblox Studio)
@@ -48,7 +48,7 @@ local main = require(game:GetService("ReplicatedStorage"):WaitForChild("AetherUI
 
 ### Minimal Example
 ```lua
-local main = loadstring(game:HttpGet("https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/AetherUI.lua"))()
+local main = loadstring(game:HttpGet("https://raw.githubusercontent.com/chief575012/AetherUI/main/AetherUI.lua"))()
 
 local Window = main:CreateWindow({
     Title = "AETHER LUXE",
