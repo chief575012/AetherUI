@@ -1,6 +1,5 @@
 --!nocheck
 
-
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -42,7 +41,7 @@ end)
 -- 1. CORE LIBRARY TABLE & SMART ICON DICTIONARY
 -- ═════════════════════════════════════════════════════════════════════════════
 local Aether = {
-	Version = "5.4.0-Luxe",
+	Version = "5.5.0-Luxe",
 	Flags = {},
 	FlagControllers = {},
 	Connections = {},
@@ -100,6 +99,10 @@ local Aether = {
 		["compass"] = "rbxassetid://10709811445",
 		["layers"] = "rbxassetid://10723424505",
 		["sliders_h"] = "rbxassetid://10734963400",
+		["chevron_down"] = "rbxassetid://10709790948",
+		["chevron_right"] = "rbxassetid://10709791437",
+		["close"] = "rbxassetid://10747384394",
+		["minus"] = "rbxassetid://10734896206",
 	},
 }
 
@@ -118,7 +121,7 @@ local function ResolveIconValue(iconInput, fallbackText)
 		if fallbackText and fallbackText ~= "" then
 			return ResolveIconValue(fallbackText, nil)
 		end
-		return false, "✦"
+		return true, Aether.Icons["sparkles"]
 	end
 
 	-- 1. Raw number Asset ID (e.g. 10723407389)
@@ -210,7 +213,7 @@ Aether.Themes = {
 		CardElevated = Color3.fromRGB(30, 28, 35),
 		CardHover = Color3.fromRGB(38, 35, 44),
 		Accent = Color3.fromRGB(245, 185, 55),
-		AccentSecondary = Color3.fromRGB(253, 224, 71),
+		AccentSecondary = Color3.fromRGB(217, 119, 6),
 		Text = Color3.fromRGB(252, 250, 245),
 		SubText = Color3.fromRGB(175, 168, 155),
 		Muted = Color3.fromRGB(115, 108, 96),
@@ -242,6 +245,16 @@ Aether.Themes = {
 -- ═════════════════════════════════════════════════════════════════════════════
 local function GetTheme()
 	return Aether.Themes[Aether.ActiveTheme] or Aether.Themes.Nebula
+end
+
+-- Automatically returns dark or white text depending on background brightness
+local function GetContrastText(bgColor)
+	local c = bgColor or GetTheme().Accent
+	local lum = (0.299 * c.R) + (0.587 * c.G) + (0.114 * c.B)
+	if lum > 0.62 then
+		return Color3.fromRGB(14, 15, 20)
+	end
+	return Color3.fromRGB(255, 255, 255)
 end
 
 local function Connect(signal, fn)
@@ -369,7 +382,7 @@ end
 local function AttachHoverPhysics(frame, stroke, isPrimary)
 	local scale = frame:FindFirstChildOfClass("UIScale") or Create("UIScale", { Scale = 1, Parent = frame })
 	Connect(frame.MouseEnter, function()
-		Tween(scale, 0.2, { Scale = 1.012 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		Tween(scale, 0.2, { Scale = 1.01 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		if stroke and not isPrimary then
 			Tween(stroke, 0.2, { Color = GetTheme().Accent, Transparency = 0.15 })
 		end
@@ -644,6 +657,7 @@ function Aether:Notify(cfg)
 		Text = title,
 		TextColor3 = t.Text,
 		TextSize = 13,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 252,
 		Parent = card,
@@ -818,7 +832,7 @@ function Aether:SetAccentColor(color3)
 	local t = GetTheme()
 	t.Accent = color3
 	local h, s, v = color3:ToHSV()
-	t.AccentSecondary = Color3.fromHSV((h + 0.08) % 1, math.clamp(s * 0.9, 0, 1), math.clamp(v * 1.08, 0, 1))
+	t.AccentSecondary = Color3.fromHSV((h + 0.08) % 1, math.clamp(s * 0.9, 0, 1), math.clamp(v * 0.88, 0, 1))
 	for _, fn in ipairs(self.ThemeListeners) do
 		task.spawn(fn, t)
 	end
@@ -884,7 +898,7 @@ function Aether:CreateWindow(cfg)
 	local windowTitle = cfg.Title or "AETHER LUXE"
 	local windowSubtitle = cfg.Subtitle or "PREMIUM INTERFACE"
 	local windowIcon = cfg.Icon or "sparkles"
-	local windowSize = cfg.Size or UDim2.fromOffset(750, 520)
+	local windowSize = cfg.Size or UDim2.fromOffset(760, 530)
 	if cfg.Theme and self.Themes[cfg.Theme] then
 		self.ActiveTheme = cfg.Theme
 	end
@@ -955,7 +969,7 @@ function Aether:CreateWindow(cfg)
 		BackgroundColor3 = t.Sidebar,
 		BackgroundTransparency = 0.02,
 		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(0, 205, 1, 0),
+		Size = UDim2.new(0, 200, 1, 0),
 		ZIndex = 11,
 		Parent = MainFrame,
 	})
@@ -989,9 +1003,9 @@ function Aether:CreateWindow(cfg)
 	local LogoGrad = AddAccentGradient(LogoBox, 45)
 	AddSpecularStroke(LogoBox, Color3.fromRGB(255, 255, 255), 1, 0.25, 0.85)
 
-	CreateSmartIcon({
+	local BrandLogoCtrl = CreateSmartIcon({
 		Icon = windowIcon,
-		Color = Color3.fromRGB(255, 255, 255),
+		Color = GetContrastText(t.Accent),
 		Size = UDim2.fromOffset(20, 20),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -1008,6 +1022,7 @@ function Aether:CreateWindow(cfg)
 		Text = windowTitle,
 		TextColor3 = t.Text,
 		TextSize = 14,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 13,
 		Parent = BrandHeader,
@@ -1021,6 +1036,7 @@ function Aether:CreateWindow(cfg)
 		Text = windowSubtitle,
 		TextColor3 = t.Accent,
 		TextSize = 10,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 13,
 		Parent = BrandHeader,
@@ -1128,7 +1144,7 @@ function Aether:CreateWindow(cfg)
 
 	local ProfileName = Create("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(54, 10),
+		Position = UDim2.fromOffset(54, 9),
 		Size = UDim2.new(1, -62, 0, 16),
 		Font = Enum.Font.GothamBold,
 		Text = LocalPlayer and LocalPlayer.DisplayName or "Player",
@@ -1143,15 +1159,19 @@ function Aether:CreateWindow(cfg)
 	local RoleBadge = Create("Frame", {
 		BackgroundColor3 = t.Accent,
 		BackgroundTransparency = 0.84,
-		Position = UDim2.fromOffset(54, 29),
-		Size = UDim2.fromOffset(64, 17),
+		Position = UDim2.fromOffset(54, 28),
+		Size = UDim2.fromOffset(54, 17),
+		AutomaticSize = Enum.AutomaticSize.X,
 		ZIndex = 13,
 		Parent = ProfileCard,
+	}, {
+		Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
 	})
 	Round(RoleBadge, 5)
 	local RoleText = Create("TextLabel", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
+		Size = UDim2.fromOffset(0, 17),
+		AutomaticSize = Enum.AutomaticSize.X,
 		Font = Enum.Font.GothamBold,
 		Text = "USER",
 		TextColor3 = t.Accent,
@@ -1163,20 +1183,19 @@ function Aether:CreateWindow(cfg)
 	local function RefreshLocalDevBadge()
 		local isDev, devRole = Aether:IsDeveloper(LocalPlayer)
 		if isDev then
-			local badgeStr = "⭐ " .. string.upper(devRole or "DEV")
-			RoleText.Text = badgeStr
-			RoleBadge.Size = UDim2.fromOffset(math.clamp(#badgeStr * 6 + 12, 64, 120), 17)
+			RoleText.Text = string.upper(devRole or "DEV")
 		end
 	end
 	RefreshLocalDevBadge()
 	task.delay(1.2, RefreshLocalDevBadge)
 
-	-- ─── TOP HEADER BAR ────────────────────────────────────────────────────
+	-- ─── TOP HEADER BAR (FIXED BOUNDING SO SEARCH NEVER OVERLAPS) ──────────
 	local TopBar = Create("Frame", {
 		Name = "TopBar",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(205, 0),
-		Size = UDim2.new(1, -205, 0, 56),
+		Position = UDim2.fromOffset(200, 0),
+		Size = UDim2.new(1, -200, 0, 56),
+		ClipsDescendants = true,
 		ZIndex = 12,
 		Parent = MainFrame,
 	})
@@ -1192,12 +1211,13 @@ function Aether:CreateWindow(cfg)
 
 	local ActiveTabHeader = Create("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(22, 12),
-		Size = UDim2.fromOffset(240, 20),
+		Position = UDim2.fromOffset(20, 10),
+		Size = UDim2.new(1, -295, 0, 20),
 		Font = Enum.Font.GothamBold,
 		Text = "Dashboard",
 		TextColor3 = t.Text,
-		TextSize = 16,
+		TextSize = 15,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 13,
 		Parent = TopBar,
@@ -1205,12 +1225,13 @@ function Aether:CreateWindow(cfg)
 
 	local BreadcrumbSub = Create("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(22, 31),
-		Size = UDim2.fromOffset(240, 14),
+		Position = UDim2.fromOffset(20, 30),
+		Size = UDim2.new(1, -295, 0, 15),
 		Font = Enum.Font.Gotham,
 		Text = "Configure active modules & parameters",
 		TextColor3 = t.SubText,
 		TextSize = 11,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 13,
 		Parent = TopBar,
@@ -1221,8 +1242,8 @@ function Aether:CreateWindow(cfg)
 		BackgroundColor3 = t.Card,
 		BackgroundTransparency = 0.1,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -92, 0.5, 0),
-		Size = UDim2.fromOffset(185, 32),
+		Position = UDim2.new(1, -88, 0.5, 0),
+		Size = UDim2.fromOffset(175, 32),
 		ZIndex = 13,
 		Parent = TopBar,
 	})
@@ -1257,62 +1278,86 @@ function Aether:CreateWindow(cfg)
 	})
 
 	Connect(SearchInput.Focused, function()
-		Tween(SearchBoxFrame, 0.2, { Size = UDim2.fromOffset(220, 32) })
-		SearchStroke.Color = t.Accent
-		SearchIconCtrl:SetColor(t.Accent, 0.2)
+		Tween(SearchBoxFrame, 0.2, { Size = UDim2.fromOffset(195, 32) })
+		SearchStroke.Color = GetTheme().Accent
+		SearchIconCtrl:SetColor(GetTheme().Accent, 0.2)
 	end)
 	Connect(SearchInput.FocusLost, function()
 		if SearchInput.Text == "" then
-			Tween(SearchBoxFrame, 0.2, { Size = UDim2.fromOffset(185, 32) })
+			Tween(SearchBoxFrame, 0.2, { Size = UDim2.fromOffset(175, 32) })
 		end
-		SearchStroke.Color = t.Border
-		SearchIconCtrl:SetColor(t.Muted, 0.2)
+		SearchStroke.Color = GetTheme().Border
+		SearchIconCtrl:SetColor(GetTheme().Muted, 0.2)
 	end)
 
-	-- Window Action Buttons
+	-- Window Action Buttons (Using crisp vector icons)
 	local MinBtn = Create("TextButton", {
 		BackgroundColor3 = t.Card,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -52, 0.5, 0),
+		Position = UDim2.new(1, -50, 0.5, 0),
 		Size = UDim2.fromOffset(30, 30),
-		Font = Enum.Font.GothamBold,
-		Text = "—",
-		TextColor3 = t.SubText,
-		TextSize = 12,
+		Text = "",
 		AutoButtonColor = false,
 		ZIndex = 13,
 		Parent = TopBar,
 	})
 	Round(MinBtn, 8)
 	AddSpecularStroke(MinBtn, t.Border, 1, 0.25, 0.8)
+	local MinIcon = CreateSmartIcon({
+		Icon = "minus",
+		Color = t.SubText,
+		Size = UDim2.fromOffset(14, 14),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		ZIndex = 14,
+		Parent = MinBtn,
+	})
 
 	local CloseBtn = Create("TextButton", {
 		BackgroundColor3 = t.Card,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, 0),
+		Position = UDim2.new(1, -14, 0.5, 0),
 		Size = UDim2.fromOffset(30, 30),
-		Font = Enum.Font.GothamBold,
-		Text = "❌",
-		TextColor3 = t.SubText,
-		TextSize = 12,
+		Text = "",
 		AutoButtonColor = false,
 		ZIndex = 13,
 		Parent = TopBar,
 	})
 	Round(CloseBtn, 8)
 	AddSpecularStroke(CloseBtn, t.Border, 1, 0.25, 0.8)
+	local CloseIcon = CreateSmartIcon({
+		Icon = "close",
+		Color = t.SubText,
+		Size = UDim2.fromOffset(14, 14),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		ZIndex = 14,
+		Parent = CloseBtn,
+	})
 
-	Connect(MinBtn.MouseEnter, function() Tween(MinBtn, 0.15, { BackgroundColor3 = t.CardHover, TextColor3 = t.Text }) end)
-	Connect(MinBtn.MouseLeave, function() Tween(MinBtn, 0.15, { BackgroundColor3 = t.Card, TextColor3 = t.SubText }) end)
-	Connect(CloseBtn.MouseEnter, function() Tween(CloseBtn, 0.15, { BackgroundColor3 = t.Danger, TextColor3 = Color3.new(1, 1, 1) }) end)
-	Connect(CloseBtn.MouseLeave, function() Tween(CloseBtn, 0.15, { BackgroundColor3 = t.Card, TextColor3 = t.SubText }) end)
+	Connect(MinBtn.MouseEnter, function()
+		Tween(MinBtn, 0.15, { BackgroundColor3 = GetTheme().CardHover })
+		MinIcon:SetColor(GetTheme().Text, 0.15)
+	end)
+	Connect(MinBtn.MouseLeave, function()
+		Tween(MinBtn, 0.15, { BackgroundColor3 = GetTheme().Card })
+		MinIcon:SetColor(GetTheme().SubText, 0.15)
+	end)
+	Connect(CloseBtn.MouseEnter, function()
+		Tween(CloseBtn, 0.15, { BackgroundColor3 = GetTheme().Danger })
+		CloseIcon:SetColor(Color3.new(1, 1, 1), 0.15)
+	end)
+	Connect(CloseBtn.MouseLeave, function()
+		Tween(CloseBtn, 0.15, { BackgroundColor3 = GetTheme().Card })
+		CloseIcon:SetColor(GetTheme().SubText, 0.15)
+	end)
 
 	-- ─── CONTENT CONTAINER ─────────────────────────────────────────────────
 	local ContentContainer = Create("Frame", {
 		Name = "ContentContainer",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(205, 56),
-		Size = UDim2.new(1, -205, 1, -56),
+		Position = UDim2.fromOffset(200, 56),
+		Size = UDim2.new(1, -200, 1, -56),
 		ClipsDescendants = true,
 		ZIndex = 11,
 		Parent = MainFrame,
@@ -1327,8 +1372,8 @@ function Aether:CreateWindow(cfg)
 			TopBar.Size = UDim2.new(1, 0, 0, 56)
 			Tween(MainFrame, 0.28, { Size = UDim2.fromOffset(Window.FullSize.X.Offset, 56) })
 		else
-			TopBar.Position = UDim2.fromOffset(205, 0)
-			TopBar.Size = UDim2.new(1, -205, 0, 56)
+			TopBar.Position = UDim2.fromOffset(200, 0)
+			TopBar.Size = UDim2.new(1, -200, 0, 56)
 			Tween(MainFrame, 0.28, { Size = Window.FullSize })
 			task.delay(0.12, function()
 				Sidebar.Visible = true
@@ -1403,13 +1448,21 @@ function Aether:CreateWindow(cfg)
 		BackgroundTransparency = 1,
 		Position = UDim2.new(1, -2, 1, -2),
 		Size = UDim2.fromOffset(18, 18),
-		Font = Enum.Font.GothamBold,
-		Text = "◢",
-		TextColor3 = t.Muted,
-		TextSize = 11,
+		Text = "",
 		ZIndex = 20,
 		Parent = MainFrame,
 	})
+	local GripDot = Create("Frame", {
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundColor3 = t.Muted,
+		BackgroundTransparency = 0.4,
+		Position = UDim2.new(1, -4, 1, -4),
+		Size = UDim2.fromOffset(6, 6),
+		ZIndex = 21,
+		Parent = ResizeGrip,
+	})
+	Round(GripDot, 99)
+
 	do
 		local resizing, rStart, startSz = false, nil, nil
 		Connect(ResizeGrip.InputBegan, function(input)
@@ -1422,8 +1475,8 @@ function Aether:CreateWindow(cfg)
 		Connect(UserInputService.InputChanged, function(input)
 			if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
 				local d = input.Position - rStart
-				local w = math.clamp(startSz.X.Offset + d.X, 640, 1150)
-				local h = math.clamp(startSz.Y.Offset + d.Y, 420, 820)
+				local w = math.clamp(startSz.X.Offset + d.X, 680, 1150)
+				local h = math.clamp(startSz.Y.Offset + d.Y, 440, 820)
 				Window.FullSize = UDim2.fromOffset(w, h)
 				MainFrame.Size = Window.FullSize
 			end
@@ -1454,6 +1507,7 @@ function Aether:CreateWindow(cfg)
 		Sidebar.BackgroundColor3 = nt.Sidebar
 		SidebarDivider.BackgroundColor3 = nt.Border
 		LogoGrad.Color = ColorSequence.new(nt.Accent, nt.AccentSecondary)
+		BrandLogoCtrl:SetColor(GetContrastText(nt.Accent))
 		BrandTitle.TextColor3 = nt.Text
 		BrandSub.TextColor3 = nt.Accent
 		NavSectionLabel.TextColor3 = nt.Muted
@@ -1472,6 +1526,8 @@ function Aether:CreateWindow(cfg)
 		SearchStroke.Color = nt.Border
 		SearchInput.TextColor3 = nt.Text
 		SearchInput.PlaceholderColor3 = nt.Muted
+		MinBtn.BackgroundColor3 = nt.Card
+		CloseBtn.BackgroundColor3 = nt.Card
 	end)
 
 	-- ═════════════════════════════════════════════════════════════════════════
@@ -1534,6 +1590,7 @@ function Aether:CreateWindow(cfg)
 			Text = tabName,
 			TextColor3 = ct.SubText,
 			TextSize = 13,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 15,
 			Parent = TabBtn,
@@ -1554,8 +1611,8 @@ function Aether:CreateWindow(cfg)
 		local Page = Create("ScrollingFrame", {
 			Name = tabName .. "_Page",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(16, 14),
-			Size = UDim2.new(1, -32, 1, -28),
+			Position = UDim2.fromOffset(14, 14),
+			Size = UDim2.new(1, -28, 1, -28),
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollBarThickness = 3,
@@ -1568,13 +1625,13 @@ function Aether:CreateWindow(cfg)
 			Name = "LeftColumn",
 			BackgroundTransparency = 1,
 			Position = UDim2.fromScale(0, 0),
-			Size = UDim2.new(0.5, -7, 1, 0),
+			Size = UDim2.new(0.5, -6, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			ZIndex = 12,
 			Parent = Page,
 		}, {
 			Create("UIListLayout", {
-				Padding = UDim.new(0, 14),
+				Padding = UDim.new(0, 12),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 			Create("UIPadding", { PaddingBottom = UDim.new(0, 18) })
@@ -1583,14 +1640,14 @@ function Aether:CreateWindow(cfg)
 		local RightCol = Create("Frame", {
 			Name = "RightColumn",
 			BackgroundTransparency = 1,
-			Position = UDim2.new(0.5, 7, 0, 0),
-			Size = UDim2.new(0.5, -7, 1, 0),
+			Position = UDim2.new(0.5, 6, 0, 0),
+			Size = UDim2.new(0.5, -6, 1, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			ZIndex = 12,
 			Parent = Page,
 		}, {
 			Create("UIListLayout", {
-				Padding = UDim.new(0, 14),
+				Padding = UDim.new(0, 12),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 			Create("UIPadding", { PaddingBottom = UDim.new(0, 18) })
@@ -1615,7 +1672,6 @@ function Aether:CreateWindow(cfg)
 			local direction = (Tab.Index >= prevIndex) and 1 or -1
 			local mode = Aether.TabTransition or "Cascade"
 
-			-- 1. Sidebar Gliding Pill & Tab Button Physics
 			local targetY = (Tab.Index - 1) * 44
 			GlidingPill.Visible = true
 			if instant then
@@ -1646,15 +1702,14 @@ function Aether:CreateWindow(cfg)
 			Tween(IconScale, 0.32, { Scale = 1.12 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			Tween(IconHolder, 0.32, { Rotation = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
-			-- 2. Animate Topbar Header & Breadcrumb
 			if not instant then
-				Tween(ActiveTabHeader, 0.12, { TextTransparency = 0.65, Position = UDim2.fromOffset(22, 12 - (6 * direction)) })
+				Tween(ActiveTabHeader, 0.12, { TextTransparency = 0.65, Position = UDim2.fromOffset(20, 10 - (4 * direction)) })
 				Tween(BreadcrumbSub, 0.12, { TextTransparency = 0.75 })
 				task.delay(0.11, function()
 					ActiveTabHeader.Text = tabName
 					BreadcrumbSub.Text = "Viewing " .. tabName:lower() .. " modules & controls"
-					ActiveTabHeader.Position = UDim2.fromOffset(22, 12 + (8 * direction))
-					Tween(ActiveTabHeader, 0.26, { TextTransparency = 0, Position = UDim2.fromOffset(22, 12) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+					ActiveTabHeader.Position = UDim2.fromOffset(20, 10 + (6 * direction))
+					Tween(ActiveTabHeader, 0.26, { TextTransparency = 0, Position = UDim2.fromOffset(20, 10) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 					Tween(BreadcrumbSub, 0.26, { TextTransparency = 0 })
 				end)
 			else
@@ -1662,7 +1717,6 @@ function Aether:CreateWindow(cfg)
 				BreadcrumbSub.Text = "Viewing " .. tabName:lower() .. " modules & controls"
 			end
 
-			-- 3. Animate Out Previous Tab Page
 			if prevTab and prevTab ~= Tab then
 				prevTab.Label.Font = Enum.Font.GothamMedium
 				local oldCanvas = prevTab.PageCanvas
@@ -1684,7 +1738,6 @@ function Aether:CreateWindow(cfg)
 				end
 			end
 
-			-- 4. Animate In New Tab Page + Staggered Section Cascade
 			Window.ActiveTab = Tab
 			Page.CanvasPosition = Vector2.new(0, 0)
 			PageCanvas.Visible = true
@@ -1831,6 +1884,7 @@ function Aether:CreateWindow(cfg)
 				Text = secName,
 				TextColor3 = st.Text,
 				TextSize = 12,
+				TextTruncate = Enum.TextTruncate.AtEnd,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 14,
 				Parent = SecHeader,
@@ -1878,7 +1932,7 @@ function Aether:CreateWindow(cfg)
 			end)
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.1 HERO BANNER CARD
+			-- 7.1 HERO BANNER CARD (FIXED WRAPPING & CONTRAST ON GOLD THEME)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateBanner(bCfg)
 				bCfg = bCfg or {}
@@ -1886,10 +1940,11 @@ function Aether:CreateWindow(cfg)
 				local bSub = bCfg.Subtitle or "Next-generation glassmorphic control suite."
 				local bBadge = bCfg.Badge or "PRO"
 				local it = GetTheme()
+				local contrastCol = GetContrastText(it.Accent)
 
 				local Banner = Create("Frame", {
 					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-					Size = UDim2.new(1, 0, 0, bCfg.Height or 76),
+					Size = UDim2.new(1, 0, 0, bCfg.Height or 82),
 					ClipsDescendants = true,
 					ZIndex = 15,
 					Parent = ItemContainer,
@@ -1900,16 +1955,20 @@ function Aether:CreateWindow(cfg)
 
 				local BadgePill = Create("Frame", {
 					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-					BackgroundTransparency = 0.55,
+					BackgroundTransparency = 0.45,
 					Position = UDim2.fromOffset(12, 10),
-					Size = UDim2.fromOffset(48, 18),
+					Size = UDim2.fromOffset(0, 18),
+					AutomaticSize = Enum.AutomaticSize.X,
 					ZIndex = 16,
 					Parent = Banner,
+				}, {
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
 				})
 				Round(BadgePill, 6)
 				Create("TextLabel", {
 					BackgroundTransparency = 1,
-					Size = UDim2.fromScale(1, 1),
+					Size = UDim2.fromOffset(0, 18),
+					AutomaticSize = Enum.AutomaticSize.X,
 					Font = Enum.Font.GothamBlack,
 					Text = bBadge,
 					TextColor3 = Color3.fromRGB(255, 255, 255),
@@ -1924,8 +1983,9 @@ function Aether:CreateWindow(cfg)
 					Size = UDim2.new(1, -24, 0, 18),
 					Font = Enum.Font.GothamBlack,
 					Text = bTitle,
-					TextColor3 = Color3.fromRGB(255, 255, 255),
-					TextSize = 14,
+					TextColor3 = contrastCol,
+					TextSize = 13,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Banner,
@@ -1934,12 +1994,15 @@ function Aether:CreateWindow(cfg)
 				local SubLbl = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 50),
-					Size = UDim2.new(1, -24, 0, 18),
+					Size = UDim2.new(1, -24, 0, 26),
 					Font = Enum.Font.GothamMedium,
 					Text = bSub,
-					TextColor3 = Color3.fromRGB(235, 240, 255),
+					TextColor3 = contrastCol,
+					TextTransparency = 0.15,
 					TextSize = 11,
+					TextWrapped = true,
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
 					ZIndex = 16,
 					Parent = Banner,
 				})
@@ -1947,6 +2010,9 @@ function Aether:CreateWindow(cfg)
 				RegisterItem(Banner, bTitle .. " " .. bSub)
 				OnThemeUpdate(function(nt)
 					bGrad.Color = ColorSequence.new(nt.Accent, nt.AccentSecondary)
+					local nc = GetContrastText(nt.Accent)
+					TitleLbl.TextColor3 = nc
+					SubLbl.TextColor3 = nc
 				end)
 
 				return {
@@ -2007,6 +2073,7 @@ function Aether:CreateWindow(cfg)
 					Text = sTitle,
 					TextColor3 = it.SubText,
 					TextSize = 11,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
@@ -2019,7 +2086,8 @@ function Aether:CreateWindow(cfg)
 					Font = Enum.Font.GothamBlack,
 					Text = sValue,
 					TextColor3 = it.Text,
-					TextSize = 18,
+					TextSize = 17,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
@@ -2068,7 +2136,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.3 RICH BUTTON (STYLES, BADGES, SMART ICON, SUB-BUTTONS, CONFIRM)
+			-- 7.3 RICH BUTTON (FIXED TRUNCATION, CONTRAST & VECTOR CHEVRON)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateButton(bCfg)
 				bCfg = bCfg or {}
@@ -2083,6 +2151,7 @@ function Aether:CreateWindow(cfg)
 
 				local isPrimary = (bStyle == "Primary")
 				local height = (bDesc ~= "") and 50 or 38
+				local priTextCol = GetContrastText(it.Accent)
 
 				local Btn = Create("TextButton", {
 					BackgroundColor3 = isPrimary and Color3.fromRGB(255, 255, 255) or it.CardElevated,
@@ -2109,8 +2178,8 @@ function Aether:CreateWindow(cfg)
 				BindTooltip(Btn, bCfg.Tooltip)
 
 				local IconBadge = Create("Frame", {
-					BackgroundColor3 = isPrimary and Color3.fromRGB(255, 255, 255) or (bStyle == "Default" and it.Accent or styleColor),
-					BackgroundTransparency = isPrimary and 0.82 or 0.86,
+					BackgroundColor3 = isPrimary and Color3.fromRGB(0, 0, 0) or (bStyle == "Default" and it.Accent or styleColor),
+					BackgroundTransparency = isPrimary and 0.78 or 0.85,
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(0, 10, 0.5, 0),
 					Size = UDim2.fromOffset(26, 26),
@@ -2130,14 +2199,16 @@ function Aether:CreateWindow(cfg)
 					Parent = IconBadge,
 				})
 
+				local rightOffset = bBadge and -95 or -68
 				local TitleLbl = Create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(44, bDesc ~= "" and 8 or 0),
-					Size = UDim2.new(1, -110, 0, bDesc ~= "" and 18 or height),
+					Position = UDim2.fromOffset(44, bDesc ~= "" and 7 or 0),
+					Size = UDim2.new(1, rightOffset, 0, bDesc ~= "" and 18 or height),
 					Font = Enum.Font.GothamBold,
 					Text = bName,
-					TextColor3 = isPrimary and Color3.fromRGB(255, 255, 255) or it.Text,
+					TextColor3 = isPrimary and priTextCol or it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Btn,
@@ -2148,10 +2219,11 @@ function Aether:CreateWindow(cfg)
 					DescLbl = Create("TextLabel", {
 						BackgroundTransparency = 1,
 						Position = UDim2.fromOffset(44, 25),
-						Size = UDim2.new(1, -110, 0, 16),
+						Size = UDim2.new(1, rightOffset, 0, 16),
 						Font = Enum.Font.Gotham,
 						Text = bDesc,
-						TextColor3 = isPrimary and Color3.fromRGB(235, 240, 255) or it.SubText,
+						TextColor3 = isPrimary and priTextCol or it.SubText,
+						TextTransparency = isPrimary and 0.2 or 0,
 						TextSize = 11,
 						TextTruncate = Enum.TextTruncate.AtEnd,
 						TextXAlignment = Enum.TextXAlignment.Left,
@@ -2164,7 +2236,7 @@ function Aether:CreateWindow(cfg)
 					BackgroundTransparency = 1,
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -10, 0.5, 0),
-					Size = UDim2.fromOffset(120, 24),
+					Size = UDim2.fromOffset(100, 24),
 					ZIndex = 16,
 					Parent = Btn,
 				}, {
@@ -2179,8 +2251,8 @@ function Aether:CreateWindow(cfg)
 				if bBadge then
 					local BadgeFrame = Create("Frame", {
 						BackgroundColor3 = isPrimary and Color3.fromRGB(0, 0, 0) or it.Accent,
-						BackgroundTransparency = isPrimary and 0.6 or 0.84,
-						Size = UDim2.fromOffset(math.max(36, #bBadge * 7 + 12), 18),
+						BackgroundTransparency = isPrimary and 0.55 or 0.84,
+						Size = UDim2.fromOffset(math.max(34, #bBadge * 6 + 12), 18),
 						ZIndex = 17,
 						Parent = RightRow,
 					})
@@ -2197,13 +2269,10 @@ function Aether:CreateWindow(cfg)
 					})
 				end
 
-				local Chevron = Create("TextLabel", {
-					BackgroundTransparency = 1,
-					Size = UDim2.fromOffset(14, 18),
-					Font = Enum.Font.GothamBold,
-					Text = "›",
-					TextColor3 = isPrimary and Color3.fromRGB(255, 255, 255) or it.Muted,
-					TextSize = 16,
+				local ChevronCtrl = CreateSmartIcon({
+					Icon = "chevron_right",
+					Color = isPrimary and priTextCol or it.Muted,
+					Size = UDim2.fromOffset(14, 14),
 					ZIndex = 17,
 					Parent = RightRow,
 				})
@@ -2217,7 +2286,6 @@ function Aether:CreateWindow(cfg)
 						Tween(Btn, 0.15, { BackgroundColor3 = GetTheme().CardHover })
 						bStroke.Color = GetTheme().Accent
 					end
-					Tween(Chevron, 0.15, { Position = UDim2.fromOffset(3, 0) })
 				end)
 				Connect(Btn.MouseLeave, function()
 					if not isPrimary then
@@ -2256,10 +2324,15 @@ function Aether:CreateWindow(cfg)
 				OnThemeUpdate(function(nt)
 					if isPrimary and primaryGrad then
 						primaryGrad.Color = ColorSequence.new(nt.Accent, nt.AccentSecondary)
+						local nc = GetContrastText(nt.Accent)
+						TitleLbl.TextColor3 = nc
+						if DescLbl then DescLbl.TextColor3 = nc end
+						ChevronCtrl:SetColor(nc)
 					else
 						Btn.BackgroundColor3 = nt.CardElevated
 						TitleLbl.TextColor3 = nt.Text
 						if DescLbl then DescLbl.TextColor3 = nt.SubText end
+						ChevronCtrl:SetColor(nt.Muted)
 						if bStyle == "Default" then
 							bStroke.Color = nt.Border
 							IconBadge.BackgroundColor3 = nt.Accent
@@ -2278,6 +2351,7 @@ function Aether:CreateWindow(cfg)
 				end
 				function Controller:AddSubButton(subCfg)
 					subCfg = subCfg or {}
+					TitleLbl.Size = UDim2.new(1, -135, 0, bDesc ~= "" and 18 or height)
 					local SubBtn = Create("TextButton", {
 						BackgroundColor3 = isPrimary and Color3.fromRGB(0, 0, 0) or GetTheme().Card,
 						BackgroundTransparency = isPrimary and 0.55 or 0,
@@ -2302,7 +2376,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.4 HORIZONTAL MULTI-BUTTON ROW
+			-- 7.4 HORIZONTAL MULTI-BUTTON ROW (FIXED EXPORT JSON VISIBILITY)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateButtonRow(buttonsList)
 				buttonsList = buttonsList or {}
@@ -2316,25 +2390,49 @@ function Aether:CreateWindow(cfg)
 				for idx, bInfo in ipairs(buttonsList) do
 					local isPri = (bInfo.Style == "Primary")
 					local it = GetTheme()
+
+					-- Use empty Text on TextButton so UIGradient NEVER tints the text invisible!
 					local Cell = Create("TextButton", {
 						BackgroundColor3 = isPri and Color3.fromRGB(255, 255, 255) or it.CardElevated,
 						Position = UDim2.new((idx - 1) / count, idx > 1 and 3 or 0, 0, 0),
 						Size = UDim2.new(1 / count, idx < count and -3 or 0, 1, 0),
-						Font = Enum.Font.GothamBold,
-						Text = bInfo.Name or ("Button " .. idx),
-						TextColor3 = isPri and Color3.fromRGB(255, 255, 255) or it.Text,
-						TextSize = 11,
+						Text = "",
 						AutoButtonColor = false,
 						ZIndex = 16,
 						Parent = Row,
 					})
 					Round(Cell, 8)
-					if isPri then AddAccentGradient(Cell, 25) end
-					AddSpecularStroke(Cell, isPri and Color3.new(1, 1, 1) or it.Border, 1, 0.25, 0.8)
+					local cellGrad = isPri and AddAccentGradient(Cell, 25) or nil
+					local cellStroke = AddSpecularStroke(Cell, isPri and Color3.new(1, 1, 1) or it.Border, 1, 0.25, 0.8)
+
+					local CellLbl = Create("TextLabel", {
+						BackgroundTransparency = 1,
+						Position = UDim2.fromOffset(4, 0),
+						Size = UDim2.new(1, -8, 1, 0),
+						Font = Enum.Font.GothamBold,
+						Text = bInfo.Name or ("Button " .. idx),
+						TextColor3 = isPri and GetContrastText(it.Accent) or it.Text,
+						TextSize = 11,
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						ZIndex = 17,
+						Parent = Cell,
+					})
+
 					Connect(Cell.MouseButton1Click, function()
 						Ripple(Cell)
 						PlaySound("rbxassetid://6895079853", 0.18, 1.05)
 						if bInfo.Callback then task.spawn(bInfo.Callback) end
+					end)
+
+					OnThemeUpdate(function(nt)
+						if isPri and cellGrad then
+							cellGrad.Color = ColorSequence.new(nt.Accent, nt.AccentSecondary)
+							CellLbl.TextColor3 = GetContrastText(nt.Accent)
+						else
+							Cell.BackgroundColor3 = nt.CardElevated
+							cellStroke.Color = nt.Border
+							CellLbl.TextColor3 = nt.Text
+						end
 					end)
 				end
 				RegisterItem(Row, "Button Row")
@@ -2342,7 +2440,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.5 TOGGLE SWITCH (WITH OPTIONAL KEYBIND ATTACHMENT)
+			-- 7.5 TOGGLE SWITCH (FIXED LABEL WIDTH & KEYBIND COLLISION)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateToggle(tCfg)
 				tCfg = tCfg or {}
@@ -2368,11 +2466,12 @@ function Aether:CreateWindow(cfg)
 				local Label = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(1, -110, 1, 0),
+					Size = UDim2.new(1, -68, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = tName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Row,
@@ -2430,11 +2529,14 @@ function Aether:CreateWindow(cfg)
 					local key = kCfg.Default or Enum.KeyCode.None
 					local listening = false
 
+					-- Shrink Label width so it never collides with the Keybind button
+					Label.Size = UDim2.new(1, -116, 1, 0)
+
 					local KeyBtn = Create("TextButton", {
 						AnchorPoint = Vector2.new(1, 0.5),
 						BackgroundColor3 = GetTheme().Background,
-						Position = UDim2.new(1, -62, 0.5, 0),
-						Size = UDim2.fromOffset(44, 20),
+						Position = UDim2.new(1, -60, 0.5, 0),
+						Size = UDim2.fromOffset(42, 20),
 						Font = Enum.Font.GothamBold,
 						Text = key == Enum.KeyCode.None and "NONE" or key.Name,
 						TextColor3 = GetTheme().SubText,
@@ -2482,7 +2584,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.6 PRECISION SLIDER (CLICKABLE VALUE PILL + DRAG BAR)
+			-- 7.6 PRECISION SLIDER (FIXED LABEL TRUNCATION SO NO OVERLAP)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateSlider(sCfg)
 				sCfg = sCfg or {}
@@ -2510,11 +2612,12 @@ function Aether:CreateWindow(cfg)
 				local Label = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 8),
-					Size = UDim2.new(1, -90, 0, 18),
+					Size = UDim2.new(1, -86, 0, 18),
 					Font = Enum.Font.GothamMedium,
 					Text = sName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
@@ -2524,11 +2627,11 @@ function Aether:CreateWindow(cfg)
 					AnchorPoint = Vector2.new(1, 0),
 					BackgroundColor3 = it.Background,
 					Position = UDim2.new(1, -12, 0, 7),
-					Size = UDim2.fromOffset(62, 20),
+					Size = UDim2.fromOffset(58, 20),
 					Font = Enum.Font.GothamBold,
 					Text = tostring(val) .. suffix,
 					TextColor3 = it.Accent,
-					TextSize = 11,
+					TextSize = 10,
 					ClearTextOnFocus = true,
 					ZIndex = 16,
 					Parent = Card,
@@ -2650,11 +2753,12 @@ function Aether:CreateWindow(cfg)
 				local Label = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 8),
-					Size = UDim2.new(1, -120, 0, 18),
+					Size = UDim2.new(1, -112, 0, 18),
 					Font = Enum.Font.GothamMedium,
 					Text = rName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
@@ -2664,7 +2768,7 @@ function Aether:CreateWindow(cfg)
 					AnchorPoint = Vector2.new(1, 0),
 					BackgroundColor3 = it.Background,
 					Position = UDim2.new(1, -12, 0, 7),
-					Size = UDim2.fromOffset(92, 20),
+					Size = UDim2.fromOffset(88, 20),
 					Font = Enum.Font.GothamBold,
 					Text = tostring(valMin) .. suffix .. " - " .. tostring(valMax) .. suffix,
 					TextColor3 = it.Accent,
@@ -2767,7 +2871,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.8 SEARCHABLE SINGLE & MULTI-SELECT DROPDOWN
+			-- 7.8 SEARCHABLE DROPDOWN (FIXED VECTOR CHEVRON & LABEL SPACING)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateDropdown(dCfg)
 				dCfg = dCfg or {}
@@ -2808,11 +2912,12 @@ function Aether:CreateWindow(cfg)
 				local TitleLbl = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(0.48, 0, 1, 0),
+					Size = UDim2.new(1, -130, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = dName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 17,
 					Parent = HeaderBtn,
@@ -2822,26 +2927,26 @@ function Aether:CreateWindow(cfg)
 					AnchorPoint = Vector2.new(1, 0.5),
 					BackgroundColor3 = it.Background,
 					Position = UDim2.new(1, -28, 0.5, 0),
-					Size = UDim2.fromOffset(105, 22),
+					Size = UDim2.fromOffset(86, 22),
 					Font = Enum.Font.GothamBold,
 					Text = "",
 					TextColor3 = it.Accent,
-					TextSize = 11,
+					TextSize = 10,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					ZIndex = 17,
 					Parent = HeaderBtn,
+				}, {
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
 				})
 				Round(ValPill, 6)
 
-				local Arrow = Create("TextLabel", {
+				-- Crisp Vector Chevron-Down (Never renders [] tofu box!)
+				local ArrowCtrl = CreateSmartIcon({
+					Icon = "chevron_down",
+					Color = it.SubText,
+					Size = UDim2.fromOffset(13, 13),
 					AnchorPoint = Vector2.new(1, 0.5),
-					BackgroundTransparency = 1,
 					Position = UDim2.new(1, -10, 0.5, 0),
-					Size = UDim2.fromOffset(14, 14),
-					Font = Enum.Font.GothamBold,
-					Text = "▾",
-					TextColor3 = it.SubText,
-					TextSize = 12,
 					ZIndex = 17,
 					Parent = HeaderBtn,
 				})
@@ -2859,6 +2964,8 @@ function Aether:CreateWindow(cfg)
 					ClearTextOnFocus = false,
 					ZIndex = 16,
 					Parent = Wrapper,
+				}, {
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
 				})
 				Round(FilterBox, 6)
 
@@ -2899,7 +3006,7 @@ function Aether:CreateWindow(cfg)
 								BackgroundTransparency = isSel and 0.82 or 0.2,
 								Size = UDim2.new(1, 0, 0, 26),
 								Font = isSel and Enum.Font.GothamBold or Enum.Font.Gotham,
-								Text = "   " .. (isSel and "✦ " or "") .. tostring(opt),
+								Text = (isSel and "   • " or "   ") .. tostring(opt),
 								TextColor3 = isSel and th.Accent or th.SubText,
 								TextSize = 11,
 								TextXAlignment = Enum.TextXAlignment.Left,
@@ -2915,7 +3022,7 @@ function Aether:CreateWindow(cfg)
 									selected = opt
 									open = false
 									Tween(Wrapper, 0.22, { Size = UDim2.new(1, 0, 0, 38) })
-									Tween(Arrow, 0.22, { Rotation = 0 })
+									Tween(ArrowCtrl.Instance, 0.22, { Rotation = 0 })
 								end
 								ValPill.Text = FormatDisplay()
 								Aether.Flags[flag] = selected
@@ -2936,7 +3043,7 @@ function Aether:CreateWindow(cfg)
 					open = not open
 					local targetH = open and math.min(196, 80 + #options * 30) or 38
 					Tween(Wrapper, 0.24, { Size = UDim2.new(1, 0, 0, targetH) })
-					Tween(Arrow, 0.24, { Rotation = open and 180 or 0 })
+					Tween(ArrowCtrl.Instance, 0.24, { Rotation = open and 180 or 0 })
 				end)
 
 				local Controller = {
@@ -2963,6 +3070,7 @@ function Aether:CreateWindow(cfg)
 					TitleLbl.TextColor3 = nt.Text
 					ValPill.BackgroundColor3 = nt.Background
 					ValPill.TextColor3 = nt.Accent
+					ArrowCtrl:SetColor(nt.SubText)
 					FilterBox.BackgroundColor3 = nt.Background
 					FilterBox.TextColor3 = nt.Text
 					RebuildOptions()
@@ -3038,11 +3146,12 @@ function Aether:CreateWindow(cfg)
 				local Label = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(1, -80, 1, 0),
+					Size = UDim2.new(1, -64, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = cName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 17,
 					Parent = Header,
@@ -3146,7 +3255,7 @@ function Aether:CreateWindow(cfg)
 					Position = UDim2.new(0.55, 4, 0, 158),
 					Size = UDim2.new(0.45, -16, 0, 22),
 					Font = Enum.Font.GothamBold,
-					Text = "🌈 Chroma",
+					Text = "Chroma",
 					TextColor3 = it.SubText,
 					TextSize = 10,
 					AutoButtonColor = false,
@@ -3243,7 +3352,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.11 TEXT INPUT FIELD
+			-- 7.11 TEXT INPUT FIELD (FIXED LABEL & INPUT SPACING)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateInput(iCfg)
 				iCfg = iCfg or {}
@@ -3266,11 +3375,12 @@ function Aether:CreateWindow(cfg)
 				local Label = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(12, 0),
-					Size = UDim2.new(0.42, 0, 1, 0),
+					Size = UDim2.new(0.42, -16, 1, 0),
 					Font = Enum.Font.GothamMedium,
 					Text = iName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Row,
@@ -3280,16 +3390,19 @@ function Aether:CreateWindow(cfg)
 					AnchorPoint = Vector2.new(1, 0.5),
 					BackgroundColor3 = it.Background,
 					Position = UDim2.new(1, -10, 0.5, 0),
-					Size = UDim2.new(0.55, -8, 0, 26),
+					Size = UDim2.new(0.56, -8, 0, 26),
 					Font = Enum.Font.Gotham,
 					PlaceholderText = placeholder,
 					PlaceholderColor3 = it.Muted,
 					Text = def,
 					TextColor3 = it.Text,
 					TextSize = 11,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					ClearTextOnFocus = false,
 					ZIndex = 16,
 					Parent = Row,
+				}, {
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
 				})
 				Round(Box, 6)
 				local bStroke = AddSpecularStroke(Box, it.Border, 1, 0.3, 0.8)
@@ -3354,6 +3467,7 @@ function Aether:CreateWindow(cfg)
 					Text = kName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Row,
@@ -3367,7 +3481,7 @@ function Aether:CreateWindow(cfg)
 					Font = Enum.Font.GothamBold,
 					Text = key.Name,
 					TextColor3 = it.Accent,
-					TextSize = 11,
+					TextSize = 10,
 					AutoButtonColor = false,
 					ZIndex = 16,
 					Parent = Row,
@@ -3416,7 +3530,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.13 SEGMENTED RADIO GROUP
+			-- 7.13 SEGMENTED RADIO GROUP (FIXED CONTRAST & FIT)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateRadioGroup(rgCfg)
 				rgCfg = rgCfg or {}
@@ -3429,7 +3543,7 @@ function Aether:CreateWindow(cfg)
 
 				local Card = Create("Frame", {
 					BackgroundColor3 = it.CardElevated,
-					Size = UDim2.new(1, 0, 0, 60),
+					Size = UDim2.new(1, 0, 0, 62),
 					ZIndex = 15,
 					Parent = ItemContainer,
 				})
@@ -3444,6 +3558,7 @@ function Aether:CreateWindow(cfg)
 					Text = rgName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
@@ -3452,7 +3567,7 @@ function Aether:CreateWindow(cfg)
 				local SegRow = Create("Frame", {
 					BackgroundColor3 = it.Background,
 					Position = UDim2.fromOffset(10, 28),
-					Size = UDim2.new(1, -20, 0, 24),
+					Size = UDim2.new(1, -20, 0, 26),
 					ZIndex = 16,
 					Parent = Card,
 				})
@@ -3463,12 +3578,13 @@ function Aether:CreateWindow(cfg)
 
 				local function UpdateVisuals()
 					local th = GetTheme()
+					local activeTextCol = GetContrastText(th.Accent)
 					for opt, btn in pairs(buttons) do
 						local active = (opt == current)
 						Tween(btn, 0.16, {
 							BackgroundColor3 = active and th.Accent or th.Background,
-							BackgroundTransparency = active and 0.15 or 1,
-							TextColor3 = active and Color3.new(1, 1, 1) or th.SubText,
+							BackgroundTransparency = active and 0 or 1,
+							TextColor3 = active and activeTextCol or th.SubText,
 						})
 					end
 				end
@@ -3483,6 +3599,7 @@ function Aether:CreateWindow(cfg)
 						Text = tostring(opt),
 						TextColor3 = it.SubText,
 						TextSize = 10,
+						TextTruncate = Enum.TextTruncate.AtEnd,
 						AutoButtonColor = false,
 						ZIndex = 17,
 						Parent = SegRow,
@@ -3537,6 +3654,7 @@ function Aether:CreateWindow(cfg)
 					Text = pName,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
@@ -3595,7 +3713,7 @@ function Aether:CreateWindow(cfg)
 			end
 
 			-- ─────────────────────────────────────────────────────────────────
-			-- 7.15 DEVELOPER PROFILE CARD & DEVELOPER LIST
+			-- 7.15 DEVELOPER PROFILE CARD (FIXED 2-ROW NON-OVERLAPPING LAYOUT)
 			-- ─────────────────────────────────────────────────────────────────
 			function Section:CreateDeveloperCard(entry)
 				local devData = NormalizeDeveloperEntry(entry)
@@ -3604,7 +3722,7 @@ function Aether:CreateWindow(cfg)
 
 				local Card = Create("TextButton", {
 					BackgroundColor3 = it.CardElevated,
-					Size = UDim2.new(1, 0, 0, 56),
+					Size = UDim2.new(1, 0, 0, 60),
 					Text = "",
 					AutoButtonColor = false,
 					ZIndex = 15,
@@ -3619,7 +3737,7 @@ function Aether:CreateWindow(cfg)
 					BackgroundColor3 = it.Background,
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(0, 10, 0.5, 0),
-					Size = UDim2.fromOffset(38, 38),
+					Size = UDim2.fromOffset(40, 40),
 					Image = "rbxassetid://0",
 					ZIndex = 16,
 					Parent = Card,
@@ -3631,68 +3749,93 @@ function Aether:CreateWindow(cfg)
 					AnchorPoint = Vector2.new(1, 1),
 					BackgroundColor3 = it.Muted,
 					Position = UDim2.new(1, 1, 1, 1),
-					Size = UDim2.fromOffset(10, 10),
+					Size = UDim2.fromOffset(11, 11),
 					ZIndex = 18,
 					Parent = AvatarFrame,
 				})
 				Round(StatusDot, 99)
 				AddSpecularStroke(StatusDot, it.CardElevated, 1.5, 0, 0)
 
+				-- Row 1: Full-width DisplayName (@Username) — Never overlapped!
 				local NameLabel = Create("TextLabel", {
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(58, 9),
-					Size = UDim2.new(1, -150, 0, 18),
+					Size = UDim2.new(1, -68, 0, 18),
 					Font = Enum.Font.GothamBold,
 					Text = devData.Username or ("ID: " .. tostring(devData.UserId or "...")),
 					TextColor3 = it.Text,
-					TextSize = 13,
+					TextSize = 12,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
+				})
+
+				-- Row 2: Role Badge Pill + UserId side-by-side
+				local MetaRow = Create("Frame", {
+					BackgroundTransparency = 1,
+					Position = UDim2.fromOffset(58, 31),
+					Size = UDim2.new(1, -68, 0, 19),
+					ClipsDescendants = true,
+					ZIndex = 16,
+					Parent = Card,
+				}, {
+					Create("UIListLayout", {
+						FillDirection = Enum.FillDirection.Horizontal,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+						Padding = UDim.new(0, 6),
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					})
+				})
+
+				local RolePill = Create("Frame", {
+					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+					Size = UDim2.fromOffset(0, 18),
+					AutomaticSize = Enum.AutomaticSize.X,
+					LayoutOrder = 1,
+					ZIndex = 17,
+					Parent = MetaRow,
+				}, {
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) })
+				})
+				Round(RolePill, 5)
+				local roleGrad = AddAccentGradient(RolePill, 25)
+
+				local RoleLbl = Create("TextLabel", {
+					BackgroundTransparency = 1,
+					Size = UDim2.fromOffset(0, 18),
+					AutomaticSize = Enum.AutomaticSize.X,
+					Font = Enum.Font.GothamBlack,
+					Text = string.upper(devData.Role or "DEVELOPER"),
+					TextColor3 = GetContrastText(it.Accent),
+					TextSize = 9,
+					ZIndex = 18,
+					Parent = RolePill,
 				})
 
 				local SubInfoLabel = Create("TextLabel", {
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(58, 28),
-					Size = UDim2.new(1, -150, 0, 16),
-					Font = Enum.Font.Gotham,
-					Text = "Resolving Roblox profile...",
+					Size = UDim2.fromOffset(120, 18),
+					Font = Enum.Font.GothamMedium,
+					Text = "Loading...",
 					TextColor3 = it.SubText,
-					TextSize = 11,
+					TextSize = 10,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 16,
-					Parent = Card,
-				})
-
-				local RolePill = Create("Frame", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-					Position = UDim2.new(1, -10, 0.5, 0),
-					Size = UDim2.fromOffset(math.clamp(#(devData.Role or "DEV") * 6 + 18, 58, 110), 22),
-					ZIndex = 16,
-					Parent = Card,
-				})
-				Round(RolePill, 6)
-				local roleGrad = AddAccentGradient(RolePill, 25)
-
-				Create("TextLabel", {
-					BackgroundTransparency = 1,
-					Size = UDim2.fromScale(1, 1),
-					Font = Enum.Font.GothamBlack,
-					Text = string.upper(devData.Role or "DEVELOPER"),
-					TextColor3 = Color3.fromRGB(255, 255, 255),
-					TextSize = 9,
+					LayoutOrder = 2,
 					ZIndex = 17,
-					Parent = RolePill,
+					Parent = MetaRow,
 				})
 
 				ResolveDeveloperIdentity(devData, function(resolved)
 					if not Card or not Card.Parent then return end
 					AvatarFrame.Image = resolved.Avatar or "rbxassetid://0"
-					NameLabel.Text = resolved.DisplayName and (resolved.DisplayName .. " (@" .. resolved.Username .. ")") or resolved.Username
-					SubInfoLabel.Text = "UserId: " .. tostring(resolved.UserId or "N/A") .. (resolved.InServer and " • 🟢 In Server" or "")
+					if resolved.DisplayName and resolved.DisplayName ~= resolved.Username then
+						NameLabel.Text = resolved.DisplayName .. " (@" .. resolved.Username .. ")"
+					else
+						NameLabel.Text = "@" .. tostring(resolved.Username)
+					end
+					SubInfoLabel.Text = (resolved.InServer and "Online" or ("ID: " .. tostring(resolved.UserId or "N/A")))
 					StatusDot.BackgroundColor3 = resolved.InServer and GetTheme().Success or GetTheme().Muted
 				end)
 
@@ -3720,6 +3863,7 @@ function Aether:CreateWindow(cfg)
 					NameLabel.TextColor3 = nt.Text
 					SubInfoLabel.TextColor3 = nt.SubText
 					roleGrad.Color = ColorSequence.new(nt.Accent, nt.AccentSecondary)
+					RoleLbl.TextColor3 = GetContrastText(nt.Accent)
 				end)
 
 				return Card
@@ -3766,6 +3910,7 @@ function Aether:CreateWindow(cfg)
 					Text = pTitle,
 					TextColor3 = it.Text,
 					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 16,
 					Parent = Card,
